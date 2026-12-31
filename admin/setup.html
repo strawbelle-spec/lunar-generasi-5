@@ -1,0 +1,84 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setup Super Admin — LUNAR</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6fb;font-family:Arial,sans-serif;color:#172033;padding:24px}
+.card{max-width:440px;margin:45px auto;background:white;padding:25px;border-radius:16px;border:1px solid #e5e9f2}
+h1{font-size:24px}
+p{color:#64748b;line-height:1.5}
+label{display:block;font-weight:bold;margin:16px 0 7px}
+input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+button{margin-top:22px;padding:13px 18px;background:#3156c9;color:white;border:0;border-radius:8px;font-weight:bold;width:100%}
+#message{margin-top:15px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>Setup Super Admin</h1>
+<p>Buat akun administrator utama LUNAR. Halaman ini hanya untuk setup pertama.</p>
+
+<form id="setupForm">
+<label>Nama lengkap</label>
+<input id="name" value="Emilia Isabelle Callarys" required>
+
+<label>Email</label>
+<input id="email" type="email" value="callarysabelle@gmail.com" required>
+
+<label>Password baru</label>
+<input id="password" type="password" minlength="12" maxlength="128" required>
+
+<label>Kunci setup Vercel</label>
+<input id="key" type="password" autocomplete="off" required>
+
+<button type="submit">Buat Super Admin</button>
+</form>
+<div id="message"></div>
+</div>
+
+<script>
+document.getElementById("setupForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const message = document.getElementById("message");
+  const button = event.target.querySelector("button");
+  button.disabled = true;
+  message.textContent = "Sedang membuat akun...";
+
+  try {
+    const response = await fetch("/api/admin/setup", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-lunar-setup-key": document.getElementById("key").value
+      },
+      body: JSON.stringify({
+        fullName: document.getElementById("name").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        password: document.getElementById("password").value
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) throw new Error(result.message || "Setup gagal.");
+
+    message.style.color = "green";
+    message.textContent = "Akun Super Admin berhasil dibuat. Silakan login melalui halaman admin.";
+
+    document.getElementById("password").value = "";
+    document.getElementById("key").value = "";
+  } catch (error) {
+    message.style.color = "#b91c1c";
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
