@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eaf5ee"><title>Mahasiswa — LUNAR Admin</title>
+<style>
+:root{--bg:#f5f8f6;--mint:#eaf5ee;--deep:#27785b;--ink:#26372e;--muted:#7b8b82;--line:#e5eee8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+header{background:var(--mint);padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:23px;margin:0}header p{font-size:12px;color:var(--muted);margin:4px 0 0}
+main{max-width:1100px;margin:22px auto;padding:0 14px}.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
+button{border:0;border-radius:11px;padding:11px 14px;background:var(--deep);color:#fff;font-weight:700;cursor:pointer}
+button.secondary{background:#eff7f2;color:var(--deep)}button.warn{background:#fff0e8;color:#9c5d42}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.toolbar input{flex:1;min-width:170px}
+input,select{width:100%;padding:11px;border:1px solid #dce8e0;border-radius:10px;background:#fbfdfb;font:inherit}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field label{display:block;font-size:12px;font-weight:700;margin:0 0 6px}.field.full{grid-column:1/-1}
+table{border-collapse:collapse;width:100%;min-width:760px}th,td{padding:11px;text-align:left;border-bottom:1px solid #edf2ee;font-size:12px}th{background:#f5faf6;color:#718178;text-transform:uppercase;font-size:10px}
+.wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}.muted{color:var(--muted);font-size:12px}.msg{font-size:13px;margin-top:10px;color:#a54d43}.ok{color:#287b57}.actions{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}header{padding:15px}h1{font-size:20px}}
+</style></head>
+<body>
+<header><div><h1>Mahasiswa</h1><p>LUNAR / Administrasi akademik</p></div><button class="secondary" onclick="location.href='/admin/'">Kembali ke dashboard</button></header>
+<main>
+<section class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <div><b>Data mahasiswa</b><div class="muted" id="total">Memuat data...</div></div>
+    <button id="add">+ Tambah mahasiswa</button>
+  </div>
+  <div class="toolbar"><input id="search" placeholder="Cari NIM atau nama mahasiswa"><button class="secondary" id="reload">Muat ulang</button></div>
+  <div class="wrap"><table><thead><tr><th>NIM</th><th>Nama</th><th>Program Studi</th><th>Angkatan</th><th>Tahun Akademik</th><th>Status</th><th>Akun Portal</th><th>Aksi</th></tr></thead><tbody id="rows"><tr><td colspan="8">Memuat...</td></tr></tbody></table></div>
+  <div id="listMsg" class="msg"></div>
+</section>
+<section class="panel" id="editor" hidden>
+  <b id="formTitle">Tambah mahasiswa</b>
+  <p class="muted">Password bersifat opsional. Jika diisi, akun portal dibuat/diperbarui dan mahasiswa wajib menggantinya saat mekanisme pergantian password tersedia.</p>
+  <form id="studentForm">
+    <input type="hidden" id="studentId">
+    <div class="grid">
+      <div class="field"><label>NIM (9 angka)</label><input id="nim" inputmode="numeric" maxlength="9" pattern="[0-9]{9}" required></div>
+      <div class="field"><label>Nama lengkap</label><input id="fullName" maxlength="150" required></div>
+      <div class="field"><label>Program studi</label><select id="programId" required></select></div>
+      <div class="field"><label>Angkatan / cohort</label><input id="cohort" value="Generasi 5" required></div>
+      <div class="field"><label>Tahun akademik</label><input id="academicYear" value="2026/2027" required></div>
+      <div class="field"><label>Status</label><select id="status"><option>Aktif</option><option>Cuti</option><option>Lulus</option><option>Nonaktif</option></select></div>
+      <div class="field full"><label>Password akun portal (opsional; minimal 8 karakter)</label><input id="password" type="password" minlength="8" autocomplete="new-password" placeholder="Kosongkan jika tidak mengubah password"></div>
+    </div>
+    <div class="toolbar"><button id="save">Simpan mahasiswa</button><button type="button" class="secondary" id="cancel">Batal</button></div>
+    <div id="formMsg" class="msg"></div>
+  </form>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);let students=[],programs=[];
+async function api(method="GET",body){const r=await fetch("/api/admin/students",{method,credentials:"same-origin",headers:{"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||"Permintaan gagal.");return d}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function render(){const q=$("search").value.toLowerCase();const data=students.filter(s=>(s.nim+" "+s.full_name).toLowerCase().includes(q));$("total").textContent=data.length+" mahasiswa ditampilkan · "+students.length+" total";$("rows").innerHTML=data.length?data.map(s=>`<tr><td>${esc(s.nim)}</td><td>${esc(s.full_name)}</td><td>${esc(s.program_name)}</td><td>${esc(s.cohort)}</td><td>${esc(s.academic_year)}</td><td>${esc(s.student_status)}</td><td>${s.has_account?(s.account_active?"Aktif":"Nonaktif"):"Belum dibuat"}</td><td><div class="actions"><button class="secondary" data-edit="${esc(s.student_id)}">Edit</button><button class="warn" data-toggle="${esc(s.student_id)}" data-status="${s.student_status==="Nonaktif"?"Aktif":"Nonaktif"}">${s.student_status==="Nonaktif"?"Aktifkan":"Nonaktifkan"}</button></div></td></tr>`).join(""):'<tr><td colspan="8">Belum ada data mahasiswa non-dummy.</td></tr>'}
+async function load(){ $("listMsg").textContent="";try{const d=await api();students=d.students||[];programs=d.programs||[];$("programId").innerHTML=programs.map(p=>`<option value="${esc(p.program_id)}">${esc(p.program_name)}</option>`).join("");render()}catch(e){$("listMsg").textContent=e.message}}
+function openForm(s){$("editor").hidden=false;$("formMsg").textContent="";$("studentForm").reset();$("studentId").value=s?.student_id||"";$("formTitle").textContent=s?"Edit mahasiswa":"Tambah mahasiswa";$("nim").value=s?.nim||"";$("fullName").value=s?.full_name||"";$("programId").value=s?.program_id||programs[0]?.program_id||"";$("cohort").value=s?.cohort||"Generasi 5";$("academicYear").value=s?.academic_year||"2026/2027";$("status").value=s?.student_status||"Aktif";$("password").value="";$("editor").scrollIntoView({behavior:"smooth",block:"start"})}
+$("add").onclick=()=>openForm();$("cancel").onclick=()=>{$("editor").hidden=true};$("reload").onclick=load;$("search").oninput=render;
+$("rows").onclick=async e=>{const edit=e.target.closest("[data-edit]");const toggle=e.target.closest("[data-toggle]");if(edit){openForm(students.find(s=>s.student_id===edit.dataset.edit));return}if(toggle){const s=students.find(x=>x.student_id===toggle.dataset.toggle);if(!confirm(`Ubah status ${s.full_name} menjadi ${toggle.dataset.status}?`))return;try{await api("PATCH",{studentId:s.student_id,nim:s.nim,fullName:s.full_name,programId:s.program_id,cohort:s.cohort,academicYear:s.academic_year,status:toggle.dataset.status});await load()}catch(err){$("listMsg").textContent=err.message}}};
+$("studentForm").onsubmit=async e=>{e.preventDefault();$("formMsg").textContent="Menyimpan...";$("save").disabled=true;const body={studentId:$("studentId").value,nim:$("nim").value,fullName:$("fullName").value,programId:$("programId").value,cohort:$("cohort").value,academicYear:$("academicYear").value,status:$("status").value,password:$("password").value};try{await api(body.studentId?"PATCH":"POST",body);$("formMsg").className="msg ok";$("formMsg").textContent="Data mahasiswa berhasil disimpan.";await load();setTimeout(()=>$("editor").hidden=true,700)}catch(err){$("formMsg").className="msg";$("formMsg").textContent=err.message}finally{$("save").disabled=false}};
+load();
+</script></body></html>
